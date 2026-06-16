@@ -65,7 +65,7 @@ self.addEventListener('message', async (e) => {
   
   if (data.type === 'transcribe') {
     try {
-      const transcriberPipeline = await initTranscriber();
+      const transcriberPipeline = await initTranscriber(data.model);
       
       self.postMessage({ status: 'progress', type: 'transcribe', progress: 10 });
       

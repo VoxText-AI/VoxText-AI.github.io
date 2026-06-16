@@ -82,8 +82,19 @@ export function setupTranscription() {
         const arrayBuffer = await file.arrayBuffer();
         const audioBuffer = await audioContext.decodeAudioData(arrayBuffer);
         
-        // Whisper expects mono Float32Array
-        let audioData = audioBuffer.getChannelData(0);
+        let audioData;
+        if (audioBuffer.sampleRate === 16000) {
+          audioData = audioBuffer.getChannelData(0);
+        } else {
+          // Kesin 16kHz dönüşümü (Safari/Mac uyumluluğu için kritik)
+          const offlineContext = new OfflineAudioContext(1, audioBuffer.duration * 16000, 16000);
+          const source = offlineContext.createBufferSource();
+          source.buffer = audioBuffer;
+          source.connect(offlineContext.destination);
+          source.start(0);
+          const renderedBuffer = await offlineContext.startRendering();
+          audioData = renderedBuffer.getChannelData(0);
+        }
         
         worker.postMessage({
           type: 'transcribe',
